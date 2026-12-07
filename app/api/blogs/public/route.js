@@ -28,9 +28,12 @@ export async function GET() {
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, max-age=60",
+          // Browser cache: 10 minutes
+          "Cache-Control": "public, max-age=600",
+
+          // Vercel CDN cache: 30 minutes
           "Vercel-CDN-Cache-Control":
-            "public, s-maxage=300",
+            "public, s-maxage=1800, stale-while-revalidate=3600",
         },
       }
     );
@@ -38,7 +41,10 @@ export async function GET() {
     console.error("Public Blogs Error:", error);
 
     return NextResponse.json(
-      { success: false, blogs: [] },
+      {
+        success: false,
+        blogs: [],
+      },
       {
         status: 500,
         headers: {

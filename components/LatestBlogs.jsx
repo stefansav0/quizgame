@@ -17,8 +17,9 @@ export default function LatestBlogs() {
     async function fetchBlogs() {
       try {
         const res = await fetch("/api/blogs/public", {
-          signal: controller.signal,
-        });
+  signal: controller.signal,
+  cache: "force-cache",
+});
 
         if (!res.ok) {
           throw new Error("Failed to fetch ideas");

@@ -1,10 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-
-
 
 const floatAnimation = {
   animate: {
@@ -17,7 +16,7 @@ const floatAnimation = {
   },
 };
 
-// Gallery items
+// Optimized gallery links
 const gallery = [
   {
     image: "/favicon.ico",
@@ -41,7 +40,7 @@ const gallery = [
     image: "/frind-removebg-preview.png",
     title: "Quiz Ideas",
     subtitle: "Tap to explore →",
-    href: "/blog/trending-quiz-ideas",
+    href: "/ideas/trending-quiz-ideas",
   },
   {
     image: "/ms.png",
@@ -53,7 +52,7 @@ const gallery = [
     image: "/tips.png",
     title: "Quiz Tips",
     subtitle: "Tap to learn →",
-    href: "/blog/funny-best-friend-challenge-ideas",
+    href: "/ideas/funny-best-friend-challenge-ideas",
   },
 ];
 
@@ -61,8 +60,8 @@ export default function FloatingLayout({
   activeTheme = "light",
   children,
 }) {
-  // Safely determine if the theme is light or dark
-  const isStringTheme = typeof activeTheme === "string";
+  const isStringTheme =
+    typeof activeTheme === "string";
 
   const isLight = isStringTheme
     ? activeTheme === "light"
@@ -71,21 +70,20 @@ export default function FloatingLayout({
       activeTheme.bg.includes("white") ||
       activeTheme.bg.includes("100");
 
-  // Background
   const bgClass = isStringTheme
     ? isLight
       ? "from-slate-50 to-slate-100"
       : "from-slate-900 to-slate-800"
-    : activeTheme?.bg || "from-slate-50 to-slate-100";
+    : activeTheme?.bg ||
+      "from-slate-50 to-slate-100";
 
-  // Glow
   const glowClass = isStringTheme
     ? isLight
       ? "bg-emerald-500/10"
       : "bg-blue-500/20"
-    : activeTheme?.glow || "bg-emerald-500/10";
+    : activeTheme?.glow ||
+      "bg-emerald-500/10";
 
-  // Theme colors
   const textClass = isLight
     ? "text-slate-900"
     : "text-white";
@@ -101,10 +99,6 @@ export default function FloatingLayout({
   const cardSubtitleClass = isLight
     ? "text-slate-500"
     : "text-white/70";
-
-  const dividerTextClass = isLight
-    ? "text-slate-400"
-    : "text-slate-400";
 
   const dividerLineClass = isLight
     ? "bg-slate-300"
@@ -131,7 +125,9 @@ export default function FloatingLayout({
       `}
     >
       {/* Background Glow */}
+
       <div
+        aria-hidden="true"
         className={`
           absolute
           top-[10%]
@@ -148,6 +144,7 @@ export default function FloatingLayout({
       />
 
       {/* Main Content */}
+
       <div
         className="
           w-full
@@ -163,9 +160,8 @@ export default function FloatingLayout({
       >
         {children}
 
-      
-
         {/* Bottom Gallery */}
+
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -176,22 +172,13 @@ export default function FloatingLayout({
           className="w-full mt-14 mb-6 sm:mt-20"
         >
           {/* Divider */}
+
           <div className="flex items-center justify-center gap-3 mb-7 sm:gap-4 sm:mb-8">
             <div
               className={`h-px w-10 sm:w-16 ${dividerLineClass}`}
             />
 
-            <p
-              className={`
-                text-xs
-                sm:text-sm
-                font-bold
-                uppercase
-                tracking-widest
-                ${dividerTextClass}
-                whitespace-nowrap
-              `}
-            >
+            <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap">
               More Fun Games ❤️
             </p>
 
@@ -200,7 +187,8 @@ export default function FloatingLayout({
             />
           </div>
 
-          {/* Gallery */}
+          {/* Optimized Gallery */}
+
           <div
             className="
               grid
@@ -215,7 +203,7 @@ export default function FloatingLayout({
           >
             {gallery.map((item, index) => (
               <motion.div
-                key={item.href + index}
+                key={item.href}
                 variants={floatAnimation}
                 animate="animate"
                 transition={{
@@ -234,7 +222,13 @@ export default function FloatingLayout({
                   }
                 `}
               >
-                <Link href={item.href}>
+                {/* Disable unnecessary CDN prefetch */}
+
+                <Link
+                  href={item.href}
+                  prefetch={false}
+                  className="block"
+                >
                   <div
                     className={`
                       cursor-pointer
@@ -249,7 +243,8 @@ export default function FloatingLayout({
                       hover:shadow-pink-500/30
                     `}
                   >
-                    {/* Image */}
+                    {/* Optimized Image */}
+
                     <div
                       className="
                         flex
@@ -266,6 +261,16 @@ export default function FloatingLayout({
                         alt={item.title}
                         width={500}
                         height={500}
+                        loading="lazy"
+                        decoding="async"
+                        quality={75}
+                        sizes="
+                          (min-width: 1024px) 201px,
+                          (min-width: 928px) 275px,
+                          (min-width: 768px) 30vw,
+                          (min-width: 640px) 44vw,
+                          46vw
+                        "
                         className="
                           h-full
                           w-full
@@ -280,6 +285,7 @@ export default function FloatingLayout({
                     </div>
 
                     {/* Text */}
+
                     <div className="p-2.5 text-center sm:p-4">
                       <h3
                         className={`

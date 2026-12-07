@@ -76,6 +76,7 @@ export default function Header() {
           {/* LOGO */}
           <Link
             href="/"
+            prefetch={false}
             className="shrink-0"
             onClick={() => setIsMobileMenuOpen(false)}
           >
@@ -100,6 +101,7 @@ export default function Header() {
                 <Link
                   key={link.name}
                   href={link.path}
+                  prefetch={false}
                   className={`relative text-sm font-semibold transition-all duration-300 ${
                     isActive
                       ? "text-emerald-600"
@@ -125,6 +127,7 @@ export default function Header() {
           <div className="hidden lg:flex items-center gap-4">
             <Link
               href="/create"
+              prefetch={false}
               className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all duration-300 shadow-sm hover:shadow-md active:scale-95"
             >
               Start Quiz
@@ -222,6 +225,7 @@ export default function Header() {
               <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-200 px-5">
                 <Link
                   href="/"
+                  prefetch={false}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="shrink-0"
                 >
@@ -275,6 +279,7 @@ export default function Header() {
                       <Link
                         key={link.name}
                         href={link.path}
+                        prefetch={false}
                         onClick={() => setIsMobileMenuOpen(false)}
                         className={`group flex min-h-[52px] items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all ${
                           isActive
@@ -303,6 +308,7 @@ export default function Header() {
                 <div className="mt-6 border-t border-slate-100 pt-6">
                   <Link
                     href="/create"
+                    prefetch={false}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex w-full items-center justify-center rounded-xl bg-emerald-500 px-5 py-3.5 text-base font-bold text-white shadow-sm transition-all hover:bg-emerald-600 active:scale-[0.98]"
                   >

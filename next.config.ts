@@ -1,14 +1,26 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Enable compression
+  compress: true,
+
+  // Remove unnecessary server header
+  poweredByHeader: false,
+
   images: {
+    // Cache optimized images for 7 days
+    minimumCacheTTL: 604800,
+
+    // Optimized image format
+    formats: ["image/webp"],
+
+    // Image quality
+    qualities: [75],
+
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
-      },
-      {
-        protocol: "http",
         hostname: "**",
       },
     ],
@@ -24,7 +36,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
-      // Old relationship article URL → New URL
+      // Old relationship article URL
       {
         source:
           "/ideas/10-important-questions-before-making-relationship-official",
@@ -33,7 +45,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
-      // Old friendship quiz article URL → New URL
+      // Old friendship quiz article URL
       {
         source:
           "/ideas/why-friendship-quizzes-are-taking-over-social-media",
@@ -41,14 +53,14 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
-      // Old blog homepage → New ideas homepage
+      // Old blog homepage
       {
         source: "/blog",
         destination: "/ideas",
         permanent: true,
       },
 
-      // Old blog articles → New ideas articles
+      // Old blog articles
       {
         source: "/blog/:slug",
         destination: "/ideas/:slug",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { translateText } from "@/lib/translate";
@@ -104,6 +104,7 @@ const FallingEmojis = () => {
 
 export default function CreateQuiz() {
   const [activeTheme] = useState("light");
+  const generationLocked = useRef(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] =
@@ -163,85 +164,98 @@ export default function CreateQuiz() {
      GENERATE QUIZ QUESTIONS
   ========================================================== */
 
-  const handleStartQuizSetup = async () => {
-    try {
-      setIsGenerating(true);
+  
+const handleStartQuizSetup = async () => {
+  // Prevent duplicate generation requests
+  if (generationLocked.current) return;
 
-      const baseBank =
-        generateQuestionBank(
-          userInfo.name,
-          userInfo.language
+  generationLocked.current = true;
+
+  try {
+    setIsGenerating(true);
+
+    const language = userInfo.language;
+
+    const baseBank = generateQuestionBank(
+      userInfo.name,
+      language
+    );
+
+    // Reuse identical translations during quiz generation
+    const translationCache = new Map();
+
+    const translateOnce = (text) => {
+      const key = JSON.stringify([language, text]);
+
+      if (!translationCache.has(key)) {
+        translationCache.set(
+          key,
+          Promise.resolve().then(() =>
+            translateText(text, language)
+          )
         );
+      }
 
-      const translatedBank =
-        await Promise.all(
-          baseBank.map(async (q) => {
-            const translatedQuestion =
-              await translateText(
-                q.question,
-                userInfo.language
-              );
+      return translationCache.get(key);
+    };
 
-            const translatedOptions =
-              await Promise.all(
-                q.options.map((opt) =>
-                  translateText(
-                    opt,
-                    userInfo.language
-                  )
-                )
-              );
+    const translatedBank = await Promise.all(
+      baseBank.map(async (q) => {
+        const translatedQuestion =
+          await translateOnce(q.question);
 
-            return {
-              question:
-                translatedQuestion,
-              options:
-                translatedOptions,
-            };
-          })
-        );
+        const translatedOptions =
+          await Promise.all(
+            q.options.map((option) =>
+              translateOnce(option)
+            )
+          );
 
-      const shuffledBank = [
-        ...translatedBank,
-      ].sort(
-        () => 0.5 - Math.random()
-      );
+        return {
+          question: translatedQuestion,
+          options: translatedOptions,
+        };
+      })
+    );
 
-      const selected10 =
-        shuffledBank
-          .slice(0, 10)
-          .map((q, index) => ({
-            id: index + 1,
-            question: q.question,
-            options: q.options,
-            correctAnswer: 0,
-            bgColor:
-              BG_COLORS[
-                index %
-                  BG_COLORS.length
-              ],
-          }));
+    const shuffledBank = [...translatedBank];
 
-      setQuestionBank(
-        translatedBank
-      );
+    // Shuffle questions
+    for (let i = shuffledBank.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
 
-      setQuestions(selected10);
-
-      setStep(1);
-    } catch (error) {
-      console.error(
-        "Error generating quiz:",
-        error
-      );
-
-      alert(
-        "Failed to generate questions. Please try again."
-      );
-    } finally {
-      setIsGenerating(false);
+      [shuffledBank[i], shuffledBank[j]] = [
+        shuffledBank[j],
+        shuffledBank[i],
+      ];
     }
-  };
+
+    const selected10 = shuffledBank
+      .slice(0, 10)
+      .map((q, index) => ({
+        id: index + 1,
+        question: q.question,
+        options: [...q.options],
+        correctAnswer: 0,
+        bgColor:
+          BG_COLORS[index % BG_COLORS.length],
+      }));
+
+    setQuestionBank(translatedBank);
+    setQuestions(selected10);
+    setStep(1);
+  } catch (error) {
+    console.error("Error generating quiz:", error);
+
+    alert(
+      "Failed to generate questions. Please try again."
+    );
+  } finally {
+    generationLocked.current = false;
+    setIsGenerating(false);
+  }
+};
+
 
   /* ==========================================================
      REPLACE CURRENT QUESTION

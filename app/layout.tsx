@@ -6,26 +6,28 @@ import Script from "next/script";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
-
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
+  preload: true,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
+const SITE_URL = "https://www.getknowify.com";
 const ADSENSE_ID = "ca-pub-9348579900264611";
 const GA_ID = "G-9YDEEPLCYP";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://getknowify.com"),
+  metadataBase: new URL(SITE_URL),
 
   title: {
     default: "GetKnowify | How Well Do You Know Me?",
@@ -49,7 +51,7 @@ export const metadata: Metadata = {
     title: "GetKnowify | How Well Do You Know Me?",
     description:
       "Create friendship quizzes, play Never Have I Ever, and share secret letters with your friends.",
-    url: "https://getknowify.com",
+    url: SITE_URL,
   },
 
   robots: {
@@ -70,27 +72,30 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Mediavine Journey ad script */}
+        {/* Mediavine Journey */}
         <Script
-  id="mediavine-journey"
-  src="https://scripts.scriptwrapper.com/tags/4e13d665-392f-4c84-a5e0-3e7902fb9991.js"
-  strategy="afterInteractive"
-  data-noptimize="1"
-  data-cfasync="false"
-/>
+          id="mediavine-journey"
+          src="https://scripts.scriptwrapper.com/tags/4e13d665-392f-4c84-a5e0-3e7902fb9991.js"
+          strategy="afterInteractive"
+          data-noptimize="1"
+          data-cfasync="false"
+        />
       </head>
 
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {/* Google Analytics 4 */}
+        {/* Google Analytics */}
         <Script
           id="google-analytics"
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
           strategy="afterInteractive"
         />
 
-        <Script id="google-analytics-init" strategy="afterInteractive">
+        <Script
+          id="google-analytics-init"
+          strategy="afterInteractive"
+        >
           {`
             window.dataLayer = window.dataLayer || [];
             window.gtag = window.gtag || function() {
@@ -104,11 +109,11 @@ export default function RootLayout({
 
         <Header />
 
-        <main id="main-content">{children}</main>
+        <main id="main-content">
+          {children}
+        </main>
 
         <Footer />
-
-        
       </body>
     </html>
   );
