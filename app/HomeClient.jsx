@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LatestBlogs from "@/components/LatestBlogs";
+import AdBanner from "@/components/ads/AdBanner";
 
 const games = [
   {
@@ -147,6 +148,11 @@ export default function HomeClient() {
         </div>
       </section>
 
+      {/* HOUSE / DIRECT AD: below hero */}
+      <div className={`${container} empty:hidden`}>
+        <AdBanner placement="HOME_TOP" />
+      </div>
+
       {/* GAMES */}
       <section id="explore-games" aria-labelledby="games-heading" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70">
         <div className={`${container} py-14 sm:py-20`}>
@@ -168,6 +174,11 @@ export default function HomeClient() {
           </div>
         </div>
       </section>
+
+      {/* HOUSE / DIRECT AD: between games and instructions */}
+      <div className={`${container} empty:hidden`}>
+        <AdBanner placement="HOME_MIDDLE" />
+      </div>
 
       {/* HOW IT WORKS */}
       <section id="how-it-works" aria-labelledby="steps-heading" className={`${container} scroll-mt-24 py-14 sm:py-20`}>
@@ -222,7 +233,17 @@ export default function HomeClient() {
           </div>
           <Link href="/ideas" prefetch={false} className={secondary}>View all ideas <Arrow /></Link>
         </div>
-        <LatestBlogs />
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1">
+            <LatestBlogs />
+          </div>
+
+          {/* Sidebar on desktop; below articles on mobile.
+              Collapses automatically when there is no active campaign. */}
+          <div className="mx-auto w-full max-w-[300px] empty:hidden lg:mx-0 lg:w-[300px] lg:shrink-0">
+            <AdBanner placement="HOME_SIDEBAR" />
+          </div>
+        </div>
       </section>
 
       {/* FAQ: native accessible disclosure controls, no extra dependencies. */}
@@ -262,6 +283,11 @@ export default function HomeClient() {
           </div>
         </div>
       </section>
+
+      {/* HOUSE / DIRECT AD: before the site-wide footer */}
+      <div className={`${container} empty:hidden`}>
+        <AdBanner placement="HOME_BOTTOM" />
+      </div>
     </div>
   );
 }
