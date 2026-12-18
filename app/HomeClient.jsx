@@ -1,6 +1,8 @@
 import Link from "next/link";
 import LatestBlogs from "@/components/LatestBlogs";
 import AdBanner from "@/components/ads/AdBanner";
+import ChristmasHomeBanner from "@/components/christmas/ChristmasHomeBanner";
+
 
 const games = [
   {
@@ -89,6 +91,8 @@ export default function HomeClient() {
         </div>
       </nav>
 
+      
+
       {/* HERO */}
       <section aria-labelledby="hero-heading" className="relative isolate bg-gradient-to-b from-indigo-50 via-white to-white">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -147,6 +151,8 @@ export default function HomeClient() {
           </div>
         </div>
       </section>
+      <ChristmasHomeBanner />
+      
 
       {/* HOUSE / DIRECT AD: below hero */}
       <div className={`${container} empty:hidden`}>

@@ -1,9 +1,25 @@
 import mongoose from "mongoose";
 
-function isValidUrl(value) {
+export const placements = [
+  "HOME_TOP",
+  "HOME_MIDDLE",
+  "HOME_BOTTOM",
+  "HOME_SIDEBAR",
+  "ARTICLE_TOP",
+  "ARTICLE_MIDDLE",
+  "ARTICLE_BOTTOM",
+  "ARTICLE_SIDEBAR",
+];
+
+function validUrl(value) {
   try {
     const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol);
+
+    return (
+      ["http:", "https:"].includes(url.protocol) &&
+      !url.username &&
+      !url.password
+    );
   } catch {
     return false;
   }
@@ -26,28 +42,20 @@ const AdSchema = new mongoose.Schema(
     image: {
       type: String,
       required: true,
-      validate: isValidUrl,
+      trim: true,
+      validate: validUrl,
     },
 
     targetUrl: {
       type: String,
       required: true,
-      validate: isValidUrl,
+      trim: true,
+      validate: validUrl,
     },
 
     placement: {
       type: String,
-      enum: [
-        "HOME_TOP",
-        "HOME_MIDDLE",
-        "HOME_BOTTOM",
-        "HOME_SIDEBAR",
-
-        "ARTICLE_TOP",
-        "ARTICLE_MIDDLE",
-        "ARTICLE_BOTTOM",
-        "ARTICLE_SIDEBAR",
-      ],
+      enum: placements,
       required: true,
     },
 
@@ -60,6 +68,73 @@ const AdSchema = new mongoose.Schema(
     countries: {
       type: [String],
       default: ["ALL"],
+      validate: (values) =>
+        Array.isArray(values) &&
+        values.length > 0 &&
+        values.every(
+          (code) =>
+            code === "ALL" ||
+            /^[A-Z]{2}$/.test(code)
+        ) &&
+        (!values.includes("ALL") ||
+          values.length === 1),
+    },
+
+    priority: {
+      type: Number,
+      default: 1,
+      min: 1,
+      max: 100,
+      validate: Number.isInteger,
+    },
+
+    // Advertisement creative format
+
+    creativeFormat: {
+      type: String,
+      enum: ["banner", "product"],
+      default: "banner",
+    },
+
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 180,
+      default: "",
+    },
+
+    price: {
+      type: Number,
+      min: 0,
+      max: 1000000000,
+      default: null,
+    },
+
+    originalPrice: {
+      type: Number,
+      min: 0,
+      max: 1000000000,
+      default: null,
+    },
+
+    currency: {
+      type: String,
+      enum: [
+        "INR",
+        "USD",
+        "GBP",
+        "EUR",
+        "CAD",
+        "AUD",
+      ],
+      default: "INR",
+    },
+
+    ctaText: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: "Shop Now",
     },
 
     startDate: {
@@ -70,13 +145,6 @@ const AdSchema = new mongoose.Schema(
     endDate: {
       type: Date,
       required: true,
-      validate: {
-        validator: function (value) {
-          return !this.startDate ||
-            value >= this.startDate;
-        },
-        message: "End date must be after start date",
-      },
     },
 
     status: {
@@ -96,17 +164,58 @@ const AdSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
-
-    priority: {
-      type: Number,
-      default: 1,
-      min: 1,
-    },
   },
   {
     timestamps: true,
   }
 );
+
+// Campaign validation
+
+AdSchema.pre("validate", function () {
+  if (
+    this.startDate &&
+    this.endDate &&
+    this.endDate < this.startDate
+  ) {
+    this.invalidate(
+      "endDate",
+      "End date must be on or after start date"
+    );
+  }
+
+  if (this.creativeFormat === "product") {
+    if (
+      !Number.isFinite(this.price) ||
+      this.price < 0
+    ) {
+      this.invalidate(
+        "price",
+        "Product price is required"
+      );
+    }
+
+    if (
+      this.originalPrice != null &&
+      (
+        !Number.isFinite(this.originalPrice) ||
+        this.originalPrice < this.price
+      )
+    ) {
+      this.invalidate(
+        "originalPrice",
+        "Original price cannot be less than sale price"
+      );
+    }
+
+    if (!this.ctaText) {
+      this.invalidate(
+        "ctaText",
+        "Button text is required"
+      );
+    }
+  }
+});
 
 AdSchema.index({
   placement: 1,
