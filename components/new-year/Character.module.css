@@ -1,0 +1,290 @@
+.wrapper {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.character {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 12px 22px #00000030);
+  animation: floatCharacter 3.5s ease-in-out infinite;
+}
+
+@keyframes floatCharacter {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Head movement */
+
+.head {
+  transform-origin: 150px 185px;
+  animation: headMove 5s ease-in-out infinite;
+}
+
+@keyframes headMove {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-4deg);
+  }
+
+  75% {
+    transform: rotate(4deg);
+  }
+}
+
+/* Blinking */
+
+.eyes {
+  transform-origin: 150px 134px;
+  animation: blink 4.5s infinite;
+}
+
+@keyframes blink {
+  0%, 42%, 46%, 90%, 94%, 100% {
+    transform: scaleY(1);
+  }
+
+  44%, 92% {
+    transform: scaleY(0.06);
+  }
+}
+
+/* Eyebrows */
+
+.eyebrows {
+  animation: eyebrowsMove 4s ease-in-out infinite;
+}
+
+@keyframes eyebrowsMove {
+  0%, 75%, 100% {
+    transform: translateY(0);
+  }
+
+  85% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Waving hand */
+
+.wavingArm {
+  transform-origin: 207px 213px;
+  animation: gentleWave 4s ease-in-out infinite;
+}
+
+@keyframes gentleWave {
+  0%, 60%, 100% {
+    transform: rotate(0deg);
+  }
+
+  70% {
+    transform: rotate(-12deg);
+  }
+
+  80% {
+    transform: rotate(9deg);
+  }
+
+  90% {
+    transform: rotate(-8deg);
+  }
+}
+
+.wave .wavingArm {
+  animation: waveHello 0.7s ease-in-out infinite;
+}
+
+@keyframes waveHello {
+  0%, 100% {
+    transform: rotate(-20deg);
+  }
+
+  50% {
+    transform: rotate(13deg);
+  }
+}
+
+/* Talking effect */
+
+.mouth {
+  transform-origin: 150px 165px;
+}
+
+.wave .mouth,
+.excited .mouth,
+.point .mouth {
+  animation: talking 0.45s ease-in-out infinite;
+}
+
+@keyframes talking {
+  0%, 100% {
+    transform: scaleY(0.65);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Pointing towards gift */
+
+.point .wavingArm {
+  animation: pointGift 1.2s ease-in-out infinite;
+}
+
+@keyframes pointGift {
+  0%, 100% {
+    transform: rotate(83deg);
+  }
+
+  50% {
+    transform: rotate(98deg);
+  }
+}
+
+/* Love expression */
+
+.heartEyes {
+  transform-origin: 150px 135px;
+  animation: heartPulse 1s ease-in-out infinite;
+}
+
+@keyframes heartPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.hearts {
+  opacity: 0;
+}
+
+.love .hearts,
+.excited .hearts {
+  animation: floatingHearts 2s ease-out infinite;
+}
+
+@keyframes floatingHearts {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-35px);
+  }
+}
+
+/* Party hat */
+
+.partyHat {
+  transform-origin: 190px 55px;
+  animation: hatMove 3s ease-in-out infinite;
+}
+
+@keyframes hatMove {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+/* Sparkles */
+
+.sparkleOne,
+.sparkleTwo,
+.sparkleThree {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle 2s ease-in-out infinite;
+}
+
+.sparkleTwo {
+  animation-delay: 0.7s;
+}
+
+.sparkleThree {
+  animation-delay: 1.4s;
+}
+
+@keyframes sparkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(0deg);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(35deg);
+  }
+}
+
+/* Excitement */
+
+.excited .character {
+  animation: excitedJump 0.85s ease-in-out infinite;
+}
+
+@keyframes excitedJump {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  50% {
+    transform: translateY(-17px) rotate(3deg);
+  }
+}
+
+.happy .head {
+  animation: headMove 5s ease-in-out infinite;
+}
+
+.shadow {
+  transform-origin: center;
+  animation: shadowPulse 3.5s ease-in-out infinite;
+}
+
+@keyframes shadowPulse {
+  0%, 100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 0.1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper,
+  .wrapper * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

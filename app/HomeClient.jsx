@@ -1,5 +1,4 @@
 import Link from "next/link";
-import LatestBlogs from "@/components/LatestBlogs";
 import AdBanner from "@/components/ads/AdBanner";
 import ChristmasHomeBanner from "@/components/christmas/ChristmasHomeBanner";
 
@@ -35,6 +34,16 @@ const games = [
     color: "bg-rose-100 text-rose-800",
     surface: "bg-rose-50/60 hover:border-rose-300",
   },
+  {
+  emoji: "🎆",
+  label: "Celebrate 2027",
+  title: "Happy New Year Wishes",
+  description: "Create a magical personalized New Year card with animated surprises, heartfelt wishes and share it with your loved ones.",
+  href: "/new-year",
+  action: "Create your surprise",
+  color: "bg-amber-100 text-amber-800",
+  surface: "bg-gradient-to-br from-amber-50 to-purple-50 hover:border-amber-400",
+},
 ];
 
 const steps = [
@@ -229,28 +238,7 @@ export default function HomeClient() {
         </div>
       </section>
 
-      {/* EXISTING BLOG FEED */}
-      <section id="ideas" aria-labelledby="ideas-heading" className={`${container} scroll-mt-24 py-14 sm:py-20`}>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-wider text-indigo-700">Fresh inspiration</p>
-            <h2 id="ideas-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Quiz &amp; game ideas</h2>
-            <p className="mt-3 leading-7 text-slate-600">Discover fun questions, conversation starters and activities for your favorite people.</p>
-          </div>
-          <Link href="/ideas" prefetch={false} className={secondary}>View all ideas <Arrow /></Link>
-        </div>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          <div className="min-w-0 flex-1">
-            <LatestBlogs />
-          </div>
-
-          {/* Sidebar on desktop; below articles on mobile.
-              Collapses automatically when there is no active campaign. */}
-          <div className="mx-auto w-full max-w-[300px] empty:hidden lg:mx-0 lg:w-[300px] lg:shrink-0">
-            <AdBanner placement="HOME_SIDEBAR" />
-          </div>
-        </div>
-      </section>
+      
 
       {/* FAQ: native accessible disclosure controls, no extra dependencies. */}
       <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-24 border-y border-slate-100 bg-slate-50">
