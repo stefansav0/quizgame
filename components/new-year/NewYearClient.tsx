@@ -3,8 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+
 import Countdown from "./Countdown";
 import Character from "./Character";
+import InteractiveCard from "./InteractiveCard";
+
+import { SurpriseCharacter } from "./SurpriseCharacter";
 
 import { translateText } from "@/lib/translate";
 
@@ -20,15 +24,11 @@ import {
   languages,
   countryLanguages,
   getCountryLanguage,
-  isRTL,
   type Country,
   type Language,
 } from "./languages";
 
 import styles from "./NewYear.module.css";
-import { SurpriseCharacter } from "./SurpriseCharacter";
-import InteractiveCard from "./InteractiveCard";
-
 
 // ============================================
 // TYPES
@@ -66,12 +66,20 @@ type NewYearClientProps = {
 
 type SavedWish = {
   fingerprint: string;
-  url: string;
+  wishId: string;
 };
 
 type PendingWish = {
   fingerprint: string;
   promise: Promise<string>;
+};
+
+type CreateWishResponse = {
+  success: boolean;
+  wishId?: string;
+  url?: string;
+  error?: string;
+  message?: string;
 };
 
 // ============================================
@@ -98,49 +106,66 @@ const initialGreeting: Greeting = {
 };
 
 // ============================================
-// EXISTING GETKNOWIFY FEATURES
+// GETKNOWIFY ACTIVITIES
 // ============================================
 
 const activities = [
   {
     emoji: "💖",
     title: "Friendship Quiz",
-    description: "Discover who knows you best this New Year!",
+    description:
+      "Discover who knows you best this New Year!",
     href: "/create",
     prefetch: false,
   },
   {
     emoji: "🥳",
     title: "Never Have I Ever",
-    description: "Start 2027 with laughter and unforgettable moments.",
+    description:
+      "Start 2027 with laughter and unforgettable moments.",
     href: "/nhie",
     prefetch: false,
   },
   {
     emoji: "💌",
     title: "Secret Letter",
-    description: "Start the year by sharing your heartfelt feelings.",
+    description:
+      "Start the year by sharing your heartfelt feelings.",
     href: "/letter/create",
     prefetch: false,
   },
 ];
 
 // ============================================
-// LANGUAGE NAME MAPPING
-// Supports your existing translation utility
+// TRANSLATION LANGUAGE MAPPING
 // ============================================
 
-function getTranslationLanguage(code: Language) {
+function getTranslationLanguage(
+  code: Language
+): string {
   const specialLanguages: Record<string, string> = {
+    en: "English",
+    hi: "Hindi",
+    bn: "Bengali",
+    ta: "Tamil",
+    te: "Telugu",
+    mr: "Marathi",
+    es: "Spanish",
+    fr: "French",
+    pt: "Portuguese",
+    de: "German",
+    ja: "Japanese",
     "zh-CN": "Chinese (Mandarin)",
-    "zh-TW": "Chinese (Traditional)",
+    "zh-TW": "Chinese (Cantonese)",
     tl: "Filipino",
     fil: "Filipino",
   };
 
   return (
     specialLanguages[code] ||
-    languages.find((item) => item.code === code)?.name ||
+    languages.find(
+      (language) => language.code === code
+    )?.name ||
     code
   );
 }
@@ -217,7 +242,10 @@ function decodeCard(value: string): SharedCard {
     }
   }
 
-  return { card, greeting };
+  return {
+    card,
+    greeting,
+  };
 }
 
 // ============================================
@@ -227,6 +255,12 @@ function decodeCard(value: string): SharedCard {
 export default function NewYearClient({
   initialSharedCard,
 }: NewYearClientProps) {
+  
+
+  // ==========================================
+  // STATES
+  // ==========================================
+
   const [step, setStep] = useState(0);
 
   const [card, setCard] = useState<Card>(
@@ -263,14 +297,16 @@ export default function NewYearClient({
 
   const [status, setStatus] = useState("");
 
-  const [manualLink, setManualLink] = useState("");
-
   const [warning, setWarning] = useState("");
 
   const [customText, setCustomText] = useState("");
 
   const [translationFailed, setTranslationFailed] =
     useState(false);
+
+  // ==========================================
+  // REFERENCES
+  // ==========================================
 
   const requestId = useRef(0);
 
@@ -280,7 +316,11 @@ export default function NewYearClient({
     null
   );
 
-  
+  const navigatingRef = useRef(false);
+
+  // ==========================================
+  // SELECTED COUNTRY AND LANGUAGE
+  // ==========================================
 
   const selectedCountry = countries.find(
     (item) => item.code === card.country
@@ -293,9 +333,9 @@ export default function NewYearClient({
   const recommendations =
     countryLanguages[card.country] ?? ["en"];
 
-  // ============================================
-  // READ MONGODB OR OLD SHARED GREETING
-  // ============================================
+  // ==========================================
+  // READ SHARED GREETING
+  // ==========================================
 
   useEffect(() => {
     if (initialSharedCard) {
@@ -352,9 +392,9 @@ export default function NewYearClient({
     };
   }, [initialSharedCard]);
 
-  // ============================================
+  // ==========================================
   // FETCH COUNTRIES
-  // ============================================
+  // ==========================================
 
   useEffect(() => {
     if (!ready || received || invalid) return;
@@ -376,7 +416,8 @@ export default function NewYearClient({
           );
         }
 
-        const data: Country[] = await response.json();
+        const data: Country[] =
+          await response.json();
 
         if (!Array.isArray(data) || !data.length) {
           throw new Error("Invalid country list");
@@ -431,9 +472,9 @@ export default function NewYearClient({
     return () => controller.abort();
   }, [ready, received, invalid]);
 
-  // ============================================
+  // ==========================================
   // ANIMATED GIFT OPENING
-  // ============================================
+  // ==========================================
 
   useEffect(() => {
     if (!opening) return;
@@ -455,9 +496,9 @@ export default function NewYearClient({
     return () => window.clearTimeout(timer);
   }, [opening]);
 
-  // ============================================
-  // UPDATE CARD INFORMATION
-  // ============================================
+  // ==========================================
+  // UPDATE CARD
+  // ==========================================
 
   const updateCard = (data: Partial<Card>) => {
     setCard((previous) => ({
@@ -466,14 +507,16 @@ export default function NewYearClient({
     }));
 
     setStatus("");
-    setManualLink("");
   };
+
+  // ==========================================
+  // CHANGE STEP
+  // ==========================================
 
   const goToStep = (nextStep: number) => {
     setStep(nextStep);
 
     setStatus("");
-    setManualLink("");
 
     window.scrollTo({
       top: 0,
@@ -481,9 +524,9 @@ export default function NewYearClient({
     });
   };
 
-  // ============================================
-  // COUNTRY AND LANGUAGE SELECTION
-  // ============================================
+  // ==========================================
+  // COUNTRY SELECTION
+  // ==========================================
 
   const handleCountryChange = (country: string) => {
     const language = getCountryLanguage(country);
@@ -497,9 +540,9 @@ export default function NewYearClient({
     setTranslationFailed(false);
   };
 
-  // ============================================
+  // ==========================================
   // GENERATE TRANSLATED GREETING
-  // ============================================
+  // ==========================================
 
   const createGreeting = async (
     relationship: Relationship,
@@ -508,17 +551,17 @@ export default function NewYearClient({
     const currentRequest = ++requestId.current;
 
     setLoading(true);
-
     setWarning("");
     setStatus("");
-    setManualLink("");
     setCustomText("");
     setTranslationFailed(false);
 
     const list = wishes[relationship];
 
     const safeIndex =
-      index >= 0 && index < list.length ? index : 0;
+      index >= 0 && index < list.length
+        ? index
+        : 0;
 
     const original: Greeting = {
       title: "Happy New Year",
@@ -547,8 +590,6 @@ export default function NewYearClient({
       let result = original;
 
       if (card.language !== "en") {
-        // Your existing utility accepts language names.
-
         const targetLanguage =
           getTranslationLanguage(card.language);
 
@@ -598,16 +639,21 @@ export default function NewYearClient({
 
           setWarning(
             `Unable to translate into ${targetLanguage}. ` +
-            "Showing the English wish. Please retry."
+              "Showing the English wish. Please retry."
           );
 
           result = original;
         } else {
           result = {
             title: title || original.title,
-            surprise: surprise || original.surprise,
+
+            surprise:
+              surprise || original.surprise,
+
             open: open || original.open,
+
             from: from || original.from,
+
             message,
           };
 
@@ -656,7 +702,7 @@ export default function NewYearClient({
 
       setWarning(
         "Translation is temporarily unavailable. " +
-        "Showing the original English wish."
+          "Showing the original English wish."
       );
 
       goToStep(7);
@@ -667,9 +713,9 @@ export default function NewYearClient({
     }
   };
 
-  // ============================================
+  // ==========================================
   // GENERATE ANOTHER WISH
-  // ============================================
+  // ==========================================
 
   const anotherWish = () => {
     const list = wishes[card.relationship];
@@ -680,9 +726,9 @@ export default function NewYearClient({
     createGreeting(card.relationship, nextIndex);
   };
 
-  // ============================================
+  // ==========================================
   // CUSTOM MESSAGE TRANSLATION
-  // ============================================
+  // ==========================================
 
   const translateCustom = async () => {
     if (!customText.trim()) return;
@@ -692,7 +738,6 @@ export default function NewYearClient({
     setLoading(true);
     setWarning("");
     setStatus("");
-    setManualLink("");
 
     try {
       const targetLanguage =
@@ -747,7 +792,10 @@ export default function NewYearClient({
         "Your custom message has been translated!"
       );
     } catch (error) {
-      console.error("Custom translation error:", error);
+      console.error(
+        "Custom translation error:",
+        error
+      );
 
       setWarning(
         "Unable to translate. Please try again."
@@ -759,9 +807,9 @@ export default function NewYearClient({
     }
   };
 
-  // ============================================
-  // SAVE GREETING TO MONGODB
-  // ============================================
+  // ==========================================
+  // SAVE WISH TO MONGODB
+  // ==========================================
 
   const saveWish = async (): Promise<string> => {
     if (!card.sender.trim()) {
@@ -774,17 +822,30 @@ export default function NewYearClient({
       );
     }
 
-    if (!greeting.message.trim()) {
-      throw new Error("Please enter your wish.");
+    if (!card.country) {
+      throw new Error("Please select a country.");
     }
 
-    const payload = {
+    if (!greeting.message.trim()) {
+      throw new Error(
+        "Please enter your New Year wish."
+      );
+    }
+
+    if (greeting.message.trim().length > 500) {
+      throw new Error(
+        "Your wish cannot exceed 500 characters."
+      );
+    }
+
+    const payload: SharedCard = {
       card: {
         ...card,
+
         sender: card.sender.trim(),
+
         receiver: card.receiver.trim(),
 
-        // Store the actual fallback language.
         language: translationFailed
           ? "en"
           : card.language,
@@ -792,6 +853,7 @@ export default function NewYearClient({
 
       greeting: {
         ...greeting,
+
         message: greeting.message.trim(),
       },
     };
@@ -804,12 +866,10 @@ export default function NewYearClient({
       savedWishRef.current?.fingerprint ===
       fingerprint
     ) {
-      setManualLink(savedWishRef.current.url);
-
-      return savedWishRef.current.url;
+      return savedWishRef.current.wishId;
     }
 
-    // Prevent duplicate simultaneous requests
+    // Prevent simultaneous duplicate requests
 
     if (
       pendingSaveRef.current?.fingerprint ===
@@ -818,14 +878,13 @@ export default function NewYearClient({
       return pendingSaveRef.current.promise;
     }
 
-    setSaving(true);
-    setStatus("");
-
-    const promise = (async () => {
+    const promise = (async (): Promise<string> => {
       const response = await fetch(
         "/api/new-year",
         {
           method: "POST",
+
+          credentials: "same-origin",
 
           headers: {
             "Content-Type": "application/json",
@@ -835,7 +894,8 @@ export default function NewYearClient({
         }
       );
 
-      const data = await response.json();
+      const data: CreateWishResponse =
+        await response.json();
 
       if (
         !response.ok ||
@@ -845,21 +905,17 @@ export default function NewYearClient({
       ) {
         throw new Error(
           data.error ||
-          "Unable to save your greeting."
+            data.message ||
+            "Unable to save your greeting."
         );
       }
 
-      const url =
-        `https://www.getknowify.com/new-year/w/${data.wishId}`;
-
       savedWishRef.current = {
         fingerprint,
-        url,
+        wishId: data.wishId,
       };
 
-      setManualLink(url);
-
-      return url;
+      return data.wishId;
     })();
 
     pendingSaveRef.current = {
@@ -874,138 +930,70 @@ export default function NewYearClient({
         pendingSaveRef.current?.promise === promise
       ) {
         pendingSaveRef.current = null;
-
-        setSaving(false);
       }
     }
   };
 
-  // ============================================
-  // COPY GREETING LINK
-  // ============================================
+  // ==========================================
+  // CREATE AND REDIRECT TO DASHBOARD
+  // ==========================================
 
-  const copyLink = async () => {
-    try {
-      const url = await saveWish();
-
-      try {
-        await navigator.clipboard.writeText(url);
-
-        setStatus(
-          "Your greeting link has been copied!"
-        );
-      } catch {
-        setManualLink(url);
-
-        setStatus(
-          "Please copy your greeting link below."
-        );
-      }
-    } catch (error) {
-      console.error("Copy error:", error);
-
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : "Unable to create your greeting link."
-      );
-    }
-  };
-
-  // ============================================
-  // WHATSAPP SHARING
-  // ============================================
-
-  const shareWhatsApp = async () => {
-    try {
-      const url = await saveWish();
-
-      const message = [
-        `🎁 ${greeting.surprise}`,
-        "",
-        `${card.sender} ❤️`,
-        "",
-        "✨ 2027 ✨",
-        "",
-        url,
-      ].join("\n");
-
-      const whatsappUrl =
-        `https://wa.me/?text=${encodeURIComponent(message)}`;
-
-      setStatus(
-        "Your greeting is ready! Opening WhatsApp..."
-      );
-
-      window.location.assign(whatsappUrl);
-    } catch (error) {
-      console.error("WhatsApp error:", error);
-
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : "Unable to share your greeting."
-      );
-    }
-  };
-
-  // ============================================
-  // NATIVE SOCIAL SHARING
-  // ============================================
-
-  const shareCard = async () => {
-    if (!navigator.share) {
-      await copyLink();
-
+  const createWishAndOpenDashboard = async () => {
+    if (
+      saving ||
+      loading ||
+      navigatingRef.current
+    ) {
       return;
     }
 
-    let url = "";
+    navigatingRef.current = true;
+
+    setSaving(true);
+    setWarning("");
+
+    setStatus(
+      "✨ Creating your beautiful surprise..."
+    );
 
     try {
-      url = await saveWish();
+      const wishId = await saveWish();
 
-      await navigator.share({
-        title: greeting.title,
+      setStatus(
+        "🎉 Your wish is ready! Opening your dashboard..."
+      );
 
-        text:
-          `${greeting.surprise} — ${card.sender}`,
+      const dashboardUrl =
+        `/new-year/my-wishes?created=${encodeURIComponent(
+          wishId
+        )}`;
 
-        url,
-      });
-
-      setStatus("Greeting ready to share!");
+      window.location.replace(dashboardUrl);
     } catch (error) {
-      if (
-        error instanceof Error &&
-        error.name === "AbortError"
-      ) {
-        return;
-      }
+      navigatingRef.current = false;
 
-      if (url) {
-        setManualLink(url);
+      setSaving(false);
 
-        setStatus(
-          "Your greeting is ready. Copy the link below."
-        );
-
-        return;
-      }
+      console.error(
+        "Create New Year wish error:",
+        error
+      );
 
       setStatus(
         error instanceof Error
           ? error.message
-          : "Unable to share your greeting."
+          : "Unable to create your wish. Please try again."
       );
     }
   };
 
-  // ============================================
+  // ==========================================
   // RESET CARD
-  // ============================================
+  // ==========================================
 
   const resetCard = () => {
+    if (saving) return;
+
     if (received || invalid) {
       window.location.assign("/new-year");
 
@@ -1016,6 +1004,7 @@ export default function NewYearClient({
 
     savedWishRef.current = null;
     pendingSaveRef.current = null;
+    navigatingRef.current = false;
 
     setCard(initialCard);
     setGreeting(initialGreeting);
@@ -1025,41 +1014,37 @@ export default function NewYearClient({
     setOpening(false);
     setOpened(false);
     setInvalid(false);
-
     setLoading(false);
     setSaving(false);
-
     setCustomText("");
     setWarning("");
     setStatus("");
-    setManualLink("");
-
     setTranslationFailed(false);
 
     goToStep(1);
   };
 
-  // ============================================
-  // GREETING CARD DESIGN
-  // ============================================
+  // ==========================================
+  // INTERACTIVE GREETING CARD
+  // ==========================================
 
   const renderCard = () => (
-  <InteractiveCard
-    sender={card.sender}
-    receiver={card.receiver}
-    language={
-      translationFailed ? "en" : card.language
-    }
-    theme={card.theme}
-    title={greeting.title}
-    message={greeting.message}
-    from={greeting.from}
-  />
-);
+    <InteractiveCard
+      sender={card.sender}
+      receiver={card.receiver}
+      language={
+        translationFailed ? "en" : card.language
+      }
+      theme={card.theme}
+      title={greeting.title}
+      message={greeting.message}
+      from={greeting.from}
+    />
+  );
 
-  // ============================================
+  // ==========================================
   // LOADING SCREEN
-  // ============================================
+  // ==========================================
 
   if (!ready || loading) {
     return (
@@ -1067,15 +1052,17 @@ export default function NewYearClient({
         <div className={styles.loading}>
           <Character gender={card.gender} />
 
-          <div className={styles.magic}>✨</div>
+          <div className={styles.magic}>
+            ✨
+          </div>
 
           <h2>Creating something magical...</h2>
 
           {card.receiver && (
             <p>
               Preparing a beautiful{" "}
-              {selectedLanguage?.name} surprise for{" "}
-              {card.receiver}.
+              {selectedLanguage?.name} surprise
+              for {card.receiver}.
             </p>
           )}
 
@@ -1089,15 +1076,19 @@ export default function NewYearClient({
     );
   }
 
-  // ============================================
+  // ==========================================
   // MAIN UI
-  // ============================================
+  // ==========================================
 
   return (
-    <main className={styles.page}>
-      {/* Background stars and fireworks */}
+    <div className={styles.page}>
 
-      <div className={styles.sky} aria-hidden="true">
+      {/* BACKGROUND STARS AND FIREWORKS */}
+
+      <div
+        className={styles.sky}
+        aria-hidden="true"
+      >
         {Array.from({ length: 90 }, (_, i) => (
           <span
             key={i}
@@ -1123,7 +1114,7 @@ export default function NewYearClient({
         ))}
       </div>
 
-      {/* Confetti */}
+      {/* CONFETTI */}
 
       {opened && (
         <div
@@ -1156,21 +1147,27 @@ export default function NewYearClient({
       )}
 
       <div
-  className={`${styles.container} ${
-    initialSharedCard ? "journey-content" : ""
-  }`}
->
-        {/* Invalid greeting */}
+        className={`${styles.container} ${
+          initialSharedCard
+            ? "journey-content"
+            : ""
+        }`}
+      >
+        {/* INVALID GREETING */}
 
         {invalid ? (
           <section className={styles.panel}>
-            <h2>This greeting link is incomplete.</h2>
+            <h2>
+              This greeting link is incomplete.
+            </h2>
 
             <p>
-              Please ask the sender to share the full link.
+              Please ask the sender to share
+              the full link.
             </p>
 
             <button
+              type="button"
               className={styles.primary}
               onClick={resetCard}
             >
@@ -1179,71 +1176,74 @@ export default function NewYearClient({
           </section>
         ) : received || preview ? (
           <>
-            {/* ================================= */}
             {/* RECIPIENT EXPERIENCE */}
-            {/* ================================= */}
 
             {!opened ? (
-  <SurpriseCharacter
-    gender={card.gender}
-    sender={card.sender}
-    receiver={card.receiver}
-    language={getTranslationLanguage(card.language)}
-    openText={greeting.open}
-    opening={opening}
-    onOpen={() => setOpening(true)}
-  />
-) : (
-  <section className={styles.revealed}>
-    {/* Celebration character */}
+              <SurpriseCharacter
+                gender={card.gender}
+                sender={card.sender}
+                receiver={card.receiver}
+                language={getTranslationLanguage(
+                  translationFailed
+                    ? "en"
+                    : card.language
+                )}
+                openText={greeting.open}
+                opening={opening}
+                onOpen={() => setOpening(true)}
+              />
+            ) : (
+              <section className={styles.revealed}>
+                <div className={styles.finalCharacter}>
+                  <Character
+                    gender={card.gender}
+                    mood={
+                      [
+                        "love",
+                        "husband",
+                        "wife",
+                        "crush",
+                      ].includes(card.relationship)
+                        ? "love"
+                        : "excited"
+                    }
+                    size={175}
+                  />
 
-    <div className={styles.finalCharacter}>
-      <Character
-        gender={card.gender}
-        mood={
-          [
-            "love",
-            "husband",
-            "wife",
-            "crush",
-          ].includes(card.relationship)
-            ? "love"
-            : "excited"
-        }
-        size={175}
-      />
+                  <div className={styles.finalBubble}>
+                    🎉 {greeting.title}! 🎉
+                  </div>
+                </div>
 
-      <div className={styles.finalBubble}>
-        🎉 {greeting.title}! 🎉
-      </div>
-    </div>
+                {renderCard()}
 
-    {/* Personalized greeting */}
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() => setOpened(false)}
+                  >
+                    ↻ Replay Surprise
+                  </button>
 
-    {renderCard()}
+                  {!preview && (
+                    <button
+                      type="button"
+                      className={styles.primary}
+                      onClick={resetCard}
+                    >
+                      💌 Create Your Own New Year Wish
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
 
-    <div className={styles.actions}>
-      <button
-        className={styles.secondary}
-        onClick={() => setOpened(false)}
-      >
-        ↻ Replay Surprise
-      </button>
-
-      {!preview && (
-        <button
-          className={styles.primary}
-          onClick={resetCard}
-        >
-          💌 Create Your Own New Year Wish
-        </button>
-      )}
-    </div>
-  </section>
-)}
+            {/* RETURN FROM PREVIEW */}
 
             {preview && (
               <button
+                type="button"
                 className={styles.back}
                 onClick={() => {
                   setPreview(false);
@@ -1262,125 +1262,155 @@ export default function NewYearClient({
             {/* ================================= */}
 
             {step === 0 && (
-  <div className={styles.newYearLayout}>
+              <div className={styles.newYearLayout}>
 
-    {/* LEFT SIDEBAR */}
+                {/* LEFT SIDEBAR */}
 
-    <aside
-      className={styles.leftSidebar}
-      aria-label="More activities"
-    >
-      <div className={styles.sidebarWidget}>
-        <span className={styles.sidebarBadge}>
-          ✦ EXPLORE MORE
-        </span>
+                <aside
+                  className={styles.leftSidebar}
+                  aria-label="More activities"
+                >
+                  <div className={styles.sidebarWidget}>
+                    <span
+                      className={styles.sidebarBadge}
+                    >
+                      ✦ EXPLORE MORE
+                    </span>
 
-        <h3>Keep the Fun Going</h3>
+                    <h3>Keep the Fun Going</h3>
 
-        {activities.map((activity) => (
-  <Link
-    key={activity.href}
-    href={activity.href}
-    prefetch={activity.prefetch}
-    className={styles.activityCard}
-  >
-    <span>{activity.emoji}</span>
+                    {activities.map((activity) => (
+                      <Link
+                        key={activity.href}
+                        href={activity.href}
+                        prefetch={activity.prefetch}
+                        className={styles.activityCard}
+                      >
+                        <span>
+                          {activity.emoji}
+                        </span>
 
-    <h3>{activity.title}</h3>
+                        <h3>{activity.title}</h3>
 
-    <p>{activity.description}</p>
+                        <p>
+                          {activity.description}
+                        </p>
 
-    <span>Explore →</span>
-  </Link>
-))}
-      </div>
-    </aside>
+                        <span>Explore →</span>
+                      </Link>
+                    ))}
+                  </div>
+                </aside>
 
-    {/* MAIN CONTENT */}
+                {/* MAIN CONTENT */}
 
-    <div
-      className={`journey-content ${styles.centerContent}`}
-    >
-      <section className={styles.hero}>
-        <span className={styles.badge}>
-          ✦ A NEW CHAPTER BEGINS ✦
-        </span>
+                <div
+                  className={`journey-content ${styles.centerContent}`}
+                >
+                  <section className={styles.hero}>
+                    <span className={styles.badge}>
+                      ✦ A NEW CHAPTER BEGINS ✦
+                    </span>
 
-        <h1>Happy New Year</h1>
+                    <h1>Happy New Year</h1>
 
-        <div className={styles.year}>
-          2027
-        </div>
+                    <div className={styles.year}>
+                      2027
+                    </div>
 
-        <h2>Make Someone Smile Today.</h2>
+                    <h2>
+                      Make Someone Smile Today.
+                    </h2>
 
-        <p>
-          Send a little love, a beautiful wish and
-          a magical surprise they will remember.
-        </p>
+                    <p>
+                      Send a little love, a beautiful
+                      wish and a magical surprise
+                      they will remember.
+                    </p>
 
-        {/* Additional content before CTA */}
+                    <div className={styles.heroContent}>
+                      <p>
+                        Create a personalized New Year
+                        greeting with animated characters,
+                        beautiful card designs and
+                        heartfelt messages in their
+                        favorite language.
+                      </p>
 
-        <div className={styles.heroContent}>
-          <p>
-            Create a personalized New Year greeting
-            with animated characters, beautiful card
-            designs and heartfelt messages in their
-            favorite language.
-          </p>
+                      <p>
+                        Surprise your friends, family
+                        or someone special with a
+                        magical gift they can unwrap
+                        from anywhere in the world.
+                      </p>
+                    </div>
 
-          <p>
-            Surprise your friends, family or someone
-            special with a magical gift they can
-            unwrap from anywhere in the world.
-          </p>
-        </div>
+                    {/* CREATE CARD */}
 
-        {/* CREATE CARD BUTTON */}
+                    <button
+                      type="button"
+                      className={styles.createButton}
+                      onClick={() => goToStep(1)}
+                    >
+                      💌 Create Your New Year Card →
+                    </button>
 
-        <button
-          className={styles.createButton}
-          onClick={() => goToStep(1)}
-        >
-          💌 Create Your New Year Card →
-        </button>
+                    {/* MY WISHES DASHBOARD */}
 
-        <div className={styles.freeText}>
-          Free to create • No signup required
-        </div>
+                    <Link
+                      href="/new-year/my-wishes"
+                      prefetch={false}
+                      className={styles.myWishesButton}
+                    >
+                      <span>💌</span>
 
-        <Countdown />
-      </section>
-    </div>
+                      <span>
+                        My Wishes Dashboard
+                      </span>
 
-    {/* RIGHT MEDIAVINE JOURNEY SIDEBAR */}
+                      <span>→</span>
+                    </Link>
 
-    <aside
-      className={styles.rightSidebar}
-      aria-label="Sidebar"
-    >
-      <div
-        id="journey-sidebar"
-        className={styles.journeySidebar}
-      >
-        <div className={styles.sidebarWidget}>
-          <span className={styles.sidebarBadge}>
-            ✦ NEW YEAR 2027
-          </span>
+                    <div className={styles.freeText}>
+                      Free to create • No signup required
+                    </div>
 
-          <h3>A Little Inspiration</h3>
+                    <Countdown />
+                  </section>
+                </div>
 
-          <p>
-            The best gift you can give someone
-            this New Year is a reminder that
-            they matter to you.
-          </p>
-        </div>
-      </div>
-    </aside>
+                {/* MEDIAVINE RIGHT SIDEBAR */}
 
-  </div>
-)}
+                <aside
+                  className={styles.rightSidebar}
+                  aria-label="Sidebar"
+                >
+                  <div
+                    id="journey-sidebar"
+                    className={styles.journeySidebar}
+                  >
+                    <div
+                      className={styles.sidebarWidget}
+                    >
+                      <span
+                        className={styles.sidebarBadge}
+                      >
+                        ✦ NEW YEAR 2027
+                      </span>
+
+                      <h3>A Little Inspiration</h3>
+
+                      <p>
+                        The best gift you can give
+                        someone this New Year is a
+                        reminder that they matter
+                        to you.
+                      </p>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
 
             {/* ================================= */}
             {/* INTERACTIVE QUESTIONS */}
@@ -1406,84 +1436,95 @@ export default function NewYearClient({
                 </div>
 
                 {step > 1 && (
-  <Character
-    gender={card.gender}
-    size={165}
-    mood={
-      step === 2
-        ? "wave"
-        : step === 3
-          ? "love"
-          : step === 4
-            ? "happy"
-            : step === 5
-              ? "excited"
-              : "love"
-    }
-  />
-)}
+                  <Character
+                    gender={card.gender}
+                    size={165}
+                    mood={
+                      step === 2
+                        ? "wave"
+                        : step === 3
+                          ? "love"
+                          : step === 4
+                            ? "happy"
+                            : step === 5
+                              ? "excited"
+                              : "love"
+                    }
+                  />
+                )}
 
                 {/* STEP 1 — GENDER */}
 
                 {step === 1 && (
-  <>
-    <h2>Hey! Let's meet you first 👋</h2>
+                  <>
+                    <h2>
+                      Hey! Let&apos;s meet you first 👋
+                    </h2>
 
-    <p>
-      Choose your little New Year messenger.
-    </p>
+                    <p>
+                      Choose your little New Year
+                      messenger.
+                    </p>
 
-    <div className={styles.genderGrid}>
-      <button
-        className={styles.option}
-        onClick={() => {
-          updateCard({ gender: "male" });
-          goToStep(2);
-        }}
-      >
-        <Character
-          gender="male"
-          mood="wave"
-          size={175}
-        />
+                    <div className={styles.genderGrid}>
+                      <button
+                        type="button"
+                        className={styles.option}
+                        onClick={() => {
+                          updateCard({
+                            gender: "male",
+                          });
 
-        <strong>Male</strong>
+                          goToStep(2);
+                        }}
+                      >
+                        <Character
+                          gender="male"
+                          mood="wave"
+                          size={175}
+                        />
 
-        <small>Hey there! 👋</small>
-      </button>
+                        <strong>Male</strong>
 
-      <button
-        className={styles.option}
-        onClick={() => {
-          updateCard({ gender: "female" });
-          goToStep(2);
-        }}
-      >
-        <Character
-          gender="female"
-          mood="love"
-          size={175}
-        />
+                        <small>Hey there! 👋</small>
+                      </button>
 
-        <strong>Female</strong>
+                      <button
+                        type="button"
+                        className={styles.option}
+                        onClick={() => {
+                          updateCard({
+                            gender: "female",
+                          });
 
-        <small>Hello, lovely! 💖</small>
-      </button>
-    </div>
-  </>
-)}
+                          goToStep(2);
+                        }}
+                      >
+                        <Character
+                          gender="female"
+                          mood="love"
+                          size={175}
+                        />
+
+                        <strong>Female</strong>
+
+                        <small>Hello, lovely! 💖</small>
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 {/* STEP 2 — SENDER NAME */}
 
                 {step === 2 && (
                   <>
                     <h2>
-                      Hey there! What's your name?
+                      Hey there! What&apos;s your name?
                     </h2>
 
                     <p>
-                      Let's put your name on something
-                      beautiful.
+                      Let&apos;s put your name on
+                      something beautiful.
                     </p>
 
                     <form
@@ -1491,6 +1532,10 @@ export default function NewYearClient({
                         event.preventDefault();
 
                         if (card.sender.trim()) {
+                          updateCard({
+                            sender: card.sender.trim(),
+                          });
+
                           goToStep(3);
                         }
                       }}
@@ -1511,6 +1556,7 @@ export default function NewYearClient({
                       />
 
                       <button
+                        type="submit"
                         className={styles.primary}
                         disabled={!card.sender.trim()}
                       >
@@ -1529,7 +1575,8 @@ export default function NewYearClient({
                     </h2>
 
                     <p>
-                      Who deserves a little New Year magic?
+                      Who deserves a little New Year
+                      magic?
                     </p>
 
                     <form
@@ -1537,6 +1584,11 @@ export default function NewYearClient({
                         event.preventDefault();
 
                         if (card.receiver.trim()) {
+                          updateCard({
+                            receiver:
+                              card.receiver.trim(),
+                          });
+
                           goToStep(4);
                         }
                       }}
@@ -1551,12 +1603,14 @@ export default function NewYearClient({
                         value={card.receiver}
                         onChange={(event) =>
                           updateCard({
-                            receiver: event.target.value,
+                            receiver:
+                              event.target.value,
                           })
                         }
                       />
 
                       <button
+                        type="submit"
                         className={styles.primary}
                         disabled={!card.receiver.trim()}
                       >
@@ -1575,8 +1629,8 @@ export default function NewYearClient({
                     </h2>
 
                     <p>
-                      Let's find a language that feels
-                      like home.
+                      Let&apos;s find a language that
+                      feels like home.
                     </p>
 
                     <div className={styles.globe}>
@@ -1622,6 +1676,7 @@ export default function NewYearClient({
                     )}
 
                     <button
+                      type="button"
                       className={styles.primary}
                       disabled={!card.country}
                       onClick={() => goToStep(5)}
@@ -1636,8 +1691,8 @@ export default function NewYearClient({
                 {step === 5 && (
                   <>
                     <h2>
-                      Let's speak {card.receiver}'s
-                      language!
+                      Let&apos;s speak{" "}
+                      {card.receiver}&apos;s language!
                     </h2>
 
                     <p>
@@ -1657,6 +1712,7 @@ export default function NewYearClient({
 
                         return (
                           <button
+                            type="button"
                             key={item.code}
                             aria-pressed={
                               card.language === item.code
@@ -1672,9 +1728,13 @@ export default function NewYearClient({
                               })
                             }
                           >
-                            <strong>{item.native}</strong>
+                            <strong>
+                              {item.native}
+                            </strong>
 
-                            <small>{item.name}</small>
+                            <small>
+                              {item.name}
+                            </small>
                           </button>
                         );
                       })}
@@ -1698,16 +1758,19 @@ export default function NewYearClient({
                           key={language.code}
                           value={language.code}
                         >
-                          {language.name} — {language.native}
+                          {language.name} —{" "}
+                          {language.native}
                         </option>
                       ))}
                     </select>
 
                     <button
+                      type="button"
                       className={styles.primary}
                       onClick={() => goToStep(6)}
                     >
-                      Continue in {selectedLanguage?.name} →
+                      Continue in{" "}
+                      {selectedLanguage?.name} →
                     </button>
                   </>
                 )}
@@ -1721,8 +1784,8 @@ export default function NewYearClient({
                     </h2>
 
                     <p>
-                      Every relationship deserves a special
-                      wish.
+                      Every relationship deserves
+                      a special wish.
                     </p>
 
                     <div
@@ -1730,8 +1793,10 @@ export default function NewYearClient({
                     >
                       {relationships.map((item) => (
                         <button
+                          type="button"
                           key={item.id}
                           className={styles.option}
+                          disabled={loading}
                           onClick={() =>
                             createGreeting(item.id)
                           }
@@ -1746,6 +1811,7 @@ export default function NewYearClient({
                 )}
 
                 <button
+                  type="button"
                   className={styles.back}
                   onClick={() => goToStep(step - 1)}
                 >
@@ -1766,13 +1832,17 @@ export default function NewYearClient({
                   </span>
 
                   <h1>
-                    A Little Surprise for {card.receiver}
+                    A Little Surprise for{" "}
+                    {card.receiver}
                   </h1>
 
                   <p>
-                    Personalize your card and share the love.
+                    Personalize your card and create
+                    a special link to share.
                   </p>
                 </div>
+
+                {/* TRANSLATION WARNING */}
 
                 {warning && (
                   <div
@@ -1783,6 +1853,7 @@ export default function NewYearClient({
 
                     {translationFailed && (
                       <button
+                        type="button"
                         className={styles.secondary}
                         disabled={saving}
                         onClick={() =>
@@ -1799,78 +1870,96 @@ export default function NewYearClient({
                 )}
 
                 <div className={styles.editor}>
+
                   {/* CUSTOMIZATION */}
 
                   <div
-  id="customize-card"
-  className={styles.customize}
->
+                    id="customize-card"
+                    className={styles.customize}
+                  >
                     <h2>
                       Choose your favorite design
                     </h2>
 
                     <div className={styles.compactThemes}>
-  {(Object.keys(themes) as Theme[]).map((key) => {
-    const theme = themes[key];
+                      {(Object.keys(themes) as Theme[]).map(
+                        (key) => {
+                          const theme = themes[key];
 
-    const selected = card.theme === key;
+                          const selected =
+                            card.theme === key;
 
-    return (
-      <button
-        key={key}
-        type="button"
-        disabled={saving}
-        aria-label={theme.name}
-        aria-pressed={selected}
-        title={theme.name}
-        className={`${styles.colorChoice} ${
-          selected ? styles.activeColor : ""
-        }`}
-        onClick={() => updateCard({ theme: key })}
-      >
-        <span
-          className={styles.colorCircle}
-          style={{
-            background: `linear-gradient(
-              135deg,
-              ${theme.secondary},
-              ${theme.background}
-            )`,
-            borderColor: theme.accent,
-          }}
-        >
-          {selected && (
-            <span
-              style={{
-                color: theme.accent,
-              }}
-            >
-              ✓
-            </span>
-          )}
-        </span>
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              disabled={saving}
+                              aria-label={theme.name}
+                              aria-pressed={selected}
+                              title={theme.name}
+                              className={`${styles.colorChoice} ${
+                                selected
+                                  ? styles.activeColor
+                                  : ""
+                              }`}
+                              onClick={() =>
+                                updateCard({
+                                  theme: key,
+                                })
+                              }
+                            >
+                              <span
+                                className={
+                                  styles.colorCircle
+                                }
+                                style={{
+                                  background:
+                                    `linear-gradient(
+                                      135deg,
+                                      ${theme.secondary},
+                                      ${theme.background}
+                                    )`,
 
-        <small>
-          {key === "gold"
-            ? "Gold"
-            : key === "rose"
-              ? "Rose"
-              : key === "ivory"
-                ? "Ivory"
-                : key === "emerald"
-                  ? "Emerald"
-                  : key === "purple"
-                    ? "Purple"
-                    : "Blue"}
-        </small>
-      </button>
-    );
-  })}
-</div>
+                                  borderColor:
+                                    theme.accent,
+                                }}
+                              >
+                                {selected && (
+                                  <span
+                                    style={{
+                                      color:
+                                        theme.accent,
+                                    }}
+                                  >
+                                    ✓
+                                  </span>
+                                )}
+                              </span>
 
-<div className={styles.selectedDesign}>
-  ✦ {themes[card.theme].name}
-</div>
+                              <small>
+                                {key === "gold"
+                                  ? "Gold"
+                                  : key === "rose"
+                                    ? "Rose"
+                                    : key === "ivory"
+                                      ? "Ivory"
+                                      : key === "emerald"
+                                        ? "Emerald"
+                                        : key === "purple"
+                                          ? "Purple"
+                                          : "Blue"}
+                              </small>
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+
+                    <div className={styles.selectedDesign}>
+                      ✦ {themes[card.theme].name}
+                    </div>
+
+                    {/* EDIT WISH */}
 
                     <label htmlFor="wish">
                       Your personalized wish
@@ -1885,21 +1974,25 @@ export default function NewYearClient({
                       maxLength={500}
                       value={greeting.message}
                       onChange={(event) => {
+                        const value =
+                          event.target.value;
+
                         setGreeting((previous) => ({
                           ...previous,
-                          message: event.target.value,
+                          message: value,
                         }));
 
                         setStatus("");
-                        setManualLink("");
                       }}
                     />
 
                     <small className={styles.privacy}>
-                      {greeting.message.length}/500 characters
+                      {greeting.message.length}/500
+                      {" "}characters
                     </small>
 
                     <button
+                      type="button"
                       className={styles.secondary}
                       disabled={saving}
                       onClick={anotherWish}
@@ -1934,9 +2027,11 @@ export default function NewYearClient({
                         />
 
                         <button
+                          type="button"
                           className={styles.secondary}
                           disabled={
-                            !customText.trim() || saving
+                            !customText.trim() ||
+                            saving
                           }
                           onClick={translateCustom}
                         >
@@ -1945,28 +2040,33 @@ export default function NewYearClient({
                         </button>
 
                         <small className={styles.privacy}>
-                          Custom translations are sent to an
-                          external translation service.
+                          Custom translations are sent
+                          to an external translation
+                          service.
                         </small>
                       </>
                     )}
 
-                    <button
-  type="button"
-  className={styles.mobileJump}
-  onClick={() => {
-    document
-      .getElementById("card-preview")
-      ?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-  }}
->
-  ✨ See My Updated Card
-</button>
+                    {/* MOBILE PREVIEW BUTTON */}
 
                     <button
+                      type="button"
+                      className={styles.mobileJump}
+                      disabled={saving}
+                      onClick={() => {
+                        document
+                          .getElementById("card-preview")
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "start",
+                          });
+                      }}
+                    >
+                      ✨ See My Updated Card
+                    </button>
+
+                    <button
+                      type="button"
                       className={styles.back}
                       disabled={saving}
                       onClick={() => goToStep(6)}
@@ -1975,6 +2075,7 @@ export default function NewYearClient({
                     </button>
 
                     <button
+                      type="button"
                       className={styles.back}
                       disabled={saving}
                       onClick={() => goToStep(5)}
@@ -1986,29 +2087,33 @@ export default function NewYearClient({
                   {/* LIVE CARD PREVIEW */}
 
                   <div
-  id="card-preview"
-  className={styles.preview}
->
-  {renderCard()}
+                    id="card-preview"
+                    className={styles.preview}
+                  >
+                    {renderCard()}
 
-  <button
-    type="button"
-    className={styles.mobileJump}
-    onClick={() => {
-      document
-        .getElementById("customize-card")
-        ?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-    }}
-  >
-    🎨 Customize My Card
-  </button>
+                    <button
+                      type="button"
+                      className={styles.mobileJump}
+                      disabled={saving}
+                      onClick={() => {
+                        document
+                          .getElementById("customize-card")
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "start",
+                          });
+                      }}
+                    >
+                      🎨 Customize My Card
+                    </button>
+
+                    {/* FINAL ACTIONS */}
 
                     <div className={styles.actions}>
                       <button
-                        className={styles.primary}
+                        type="button"
+                        className={styles.secondary}
                         disabled={
                           !greeting.message.trim() ||
                           saving
@@ -2027,87 +2132,120 @@ export default function NewYearClient({
                         🎁 Preview the Surprise
                       </button>
 
-                      <button
-                        className={styles.whatsapp}
-                        disabled={
-                          !greeting.message.trim() ||
-                          saving
-                        }
-                        onClick={shareWhatsApp}
-                      >
-                        {saving
-                          ? "Creating your greeting..."
-                          : "Share on WhatsApp"}
-                      </button>
+                      {/* SAVE AND OPEN DASHBOARD */}
 
                       <button
-                        className={styles.secondary}
+                        type="button"
+                        className={
+                          styles.createWishDashboardButton
+                        }
                         disabled={
                           !greeting.message.trim() ||
-                          saving
+                          saving ||
+                          loading
                         }
-                        onClick={shareCard}
+                        onClick={
+                          createWishAndOpenDashboard
+                        }
                       >
-                        💌 Share Your Wish
-                      </button>
+                        {saving ? (
+                          <>
+                            <span
+                              className={
+                                styles.wishSpinner
+                              }
+                            />
 
-                      <button
-                        className={styles.secondary}
-                        disabled={
-                          !greeting.message.trim() ||
-                          saving
-                        }
-                        onClick={copyLink}
-                      >
-                        🔗 Copy Greeting Link
+                            <span>
+                              Creating Your Wish...
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span>💌</span>
+
+                            <span>
+                              Create Wish & Get Link
+                            </span>
+
+                            <span>→</span>
+                          </>
+                        )}
                       </button>
                     </div>
 
-                    {/* GENERATED MONGODB LINK */}
+                    {/* STATUS */}
 
-                    {manualLink && (
-                      <div className={styles.savedLinkBox}>
-                        <span>
-                          Your personalized greeting link
-                        </span>
-
-                        <input
-                          readOnly
-                          value={manualLink}
-                          aria-label="Greeting link"
-                          onFocus={(event) =>
-                            event.target.select()
-                          }
-                        />
-
-                        <button
-                          disabled={saving}
-                          onClick={copyLink}
-                        >
-                          Copy Link
-                        </button>
+                    {status && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className={styles.saveStatus}
+                      >
+                        {status}
                       </div>
                     )}
 
-                    <p
-                      role="status"
-                      className={styles.status}
-                    >
-                      {status}
-                    </p>
+                    {/* DASHBOARD INFORMATION */}
+
+                    <div className={styles.dashboardInfo}>
+                      <div
+                        className={
+                          styles.dashboardInfoIcon
+                        }
+                      >
+                        ✨
+                      </div>
+
+                      <div>
+                        <strong>
+                          Your personal wish collection
+                        </strong>
+
+                        <p>
+                          Create your link, share your
+                          surprise and manage all your
+                          wishes from one dashboard.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* VIEW EXISTING WISHES */}
+
+                    {!saving && (
+                      <Link
+                        href="/new-year/my-wishes"
+                        prefetch={false}
+                        className={styles.dashboardAccess}
+                      >
+                        <span>💌</span>
+
+                        <span>
+                          View My Saved Wishes
+                        </span>
+
+                        <span>→</span>
+                      </Link>
+                    )}
+
+                    {/* PRIVACY */}
 
                     <small className={styles.privacy}>
-                      Your greeting is saved when you share
-                      or copy its link. Anyone with the link
-                      can open it.
+                      🔒 No signup required. Your
+                      collection is linked to this
+                      browser. Anyone with the greeting
+                      link can open that individual wish.
                     </small>
 
+                    {/* START OVER */}
+
                     <button
+                      type="button"
                       className={styles.back}
                       disabled={saving}
                       onClick={resetCard}
                     >
-                      + Create Another Card
+                      ↻ Start Over
                     </button>
                   </div>
                 </div>
@@ -2118,29 +2256,30 @@ export default function NewYearClient({
 
         {/* MOBILE CONTENT BELOW CREATE WISH BUTTON */}
 
-{initialSharedCard && opened && (
-  <>
-    <h2 className={styles.mobileWishHeading}>
-      ✨ Make Their New Year Special
-    </h2>
+        {initialSharedCard && opened && (
+          <>
+            <h2 className={styles.mobileWishHeading}>
+              ✨ Make Their New Year Special
+            </h2>
 
-    <p className={styles.mobileWishText}>
-      A little message can make someone&apos;s entire day.
-      Surprise your friends, family or someone special
-      with a personalized New Year greeting.
-    </p>
+            <p className={styles.mobileWishText}>
+              A little message can make someone&apos;s
+              entire day. Surprise your friends, family
+              or someone special with a personalized
+              New Year greeting.
+            </p>
 
-    <p className={styles.mobileWishText}>
-      Choose a beautiful card, write your own heartfelt
-      message and share a magical surprise in their
-      favourite language.
-    </p>
+            <p className={styles.mobileWishText}>
+              Choose a beautiful card, write your own
+              heartfelt message and share a magical
+              surprise in their favourite language.
+            </p>
 
-    <p className={styles.mobileWishClosing}>
-      💛 Free to create. No signup required.
-    </p>
-  </>
-)}
+            <p className={styles.mobileWishClosing}>
+              💛 Free to create. No signup required.
+            </p>
+          </>
+        )}
 
         {/* ================================= */}
         {/* EXISTING GETKNOWIFY ACTIVITIES */}
@@ -2155,13 +2294,16 @@ export default function NewYearClient({
                 ✦ KEEP THE FUN GOING ✦
               </span>
 
-              <h2>Make New Memories Together</h2>
+              <h2>
+                Make New Memories Together
+              </h2>
 
               <div className={styles.activityGrid}>
                 {activities.map((activity) => (
                   <Link
                     href={activity.href}
                     key={activity.href}
+                    prefetch={activity.prefetch}
                     className={styles.activity}
                   >
                     <span>{activity.emoji}</span>
@@ -2177,6 +2319,6 @@ export default function NewYearClient({
             </section>
           )}
       </div>
-    </main>
+    </div>
   );
 }

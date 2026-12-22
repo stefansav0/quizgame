@@ -4202,3 +4202,398 @@
     padding-inline: 8px;
   }
 }
+
+.myWishesButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  width: fit-content;
+  min-height: 46px;
+  margin: 16px auto;
+
+  padding: 12px 24px;
+  box-sizing: border-box;
+
+  border: 1px solid #f5d17b50;
+  border-radius: 100px;
+
+  background: #ffffff08;
+  color: #ffe2a0;
+
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease;
+}
+
+.myWishesButton:hover {
+  background: #f5d17b18;
+  transform: translateY(-2px);
+}
+
+.myWishesButton:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 600px) {
+  .myWishesButton {
+    font-size: 14px;
+    padding: 12px 22px;
+  }
+}
+
+/* ==========================================
+   CREATE WISH BUTTON
+========================================== */
+
+.createWishDashboardButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  grid-column: 1 / -1;
+
+  width: 100%;
+  min-height: 58px;
+
+  gap: 12px;
+  padding: 16px 22px;
+
+  box-sizing: border-box;
+  overflow: hidden;
+
+  border: 1px solid #ffe5a2;
+  border-radius: 17px;
+
+  background: linear-gradient(
+    115deg,
+    #fff2c0,
+    #ffdf8d,
+    #f4c360,
+    #e9aa40
+  );
+
+  color: #25152c;
+
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 28px #eab84b30,
+    inset 0 1px 0 #ffffff80;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.createWishDashboardButton::before {
+  content: "";
+
+  position: absolute;
+
+  top: -60%;
+  left: -100%;
+
+  width: 45%;
+  height: 220%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffffff55,
+    transparent
+  );
+
+  transform: rotate(25deg);
+  pointer-events: none;
+
+  animation: wishButtonShine 5s ease-in-out infinite;
+}
+
+.createWishDashboardButton > span {
+  position: relative;
+  z-index: 1;
+}
+
+.createWishDashboardButton:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 38px #eab84b45;
+}
+
+.createWishDashboardButton:active {
+  transform: scale(0.98);
+}
+
+.createWishDashboardButton:disabled {
+  opacity: 0.7;
+  transform: none;
+  cursor: wait;
+}
+
+.createWishDashboardButton:disabled::before {
+  animation: none;
+}
+
+@keyframes wishButtonShine {
+  0%,
+  65% {
+    left: -100%;
+  }
+
+  100% {
+    left: 150%;
+  }
+}
+
+/* ==========================================
+   LOADING SPINNER
+========================================== */
+
+.wishSpinner {
+  width: 19px;
+  height: 19px;
+
+  flex-shrink: 0;
+
+  border: 2px solid #28152e35;
+  border-top-color: #28152e;
+  border-radius: 50%;
+
+  animation: wishSpinnerRotate 0.8s linear infinite;
+}
+
+@keyframes wishSpinnerRotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================
+   SAVE STATUS
+========================================== */
+
+.saveStatus {
+  width: 100%;
+  padding: 13px 15px;
+  margin: 15px auto;
+
+  box-sizing: border-box;
+
+  background: #ffffff08;
+  border: 1px solid #ffffff18;
+  border-radius: 13px;
+
+  color: #ffe3a4;
+
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   DASHBOARD INFORMATION
+========================================== */
+
+.dashboardInfo {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 14px;
+
+  width: 100%;
+  max-width: 500px;
+
+  margin: 22px auto 14px;
+  padding: 17px;
+
+  box-sizing: border-box;
+
+  border: 1px solid #f4cb6b25;
+  border-radius: 17px;
+
+  background: linear-gradient(
+    135deg,
+    #ffdb770d,
+    #ffffff04
+  );
+
+  text-align: left;
+}
+
+.dashboardInfoIcon {
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  flex-shrink: 0;
+
+  background: #ffdb7b12;
+  border: 1px solid #ffdb7b20;
+  border-radius: 13px;
+
+  font-size: 21px;
+}
+
+.dashboardInfo strong {
+  display: block;
+  margin-bottom: 5px;
+
+  color: #ffe3a0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.dashboardInfo p {
+  margin: 0;
+
+  color: #c6c3d6;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   MY WISHES DASHBOARD BUTTONS
+========================================== */
+
+.dashboardAccess,
+.myWishesButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  width: fit-content;
+  max-width: 100%;
+  min-height: 46px;
+
+  margin: 16px auto;
+  padding: 12px 22px;
+
+  box-sizing: border-box;
+
+  background: #ffffff08;
+  border: 1px solid #f5d17b45;
+  border-radius: 100px;
+
+  color: #ffe1a0;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  text-decoration: none;
+  text-align: center;
+
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease;
+}
+
+.dashboardAccess:hover,
+.myWishesButton:hover {
+  transform: translateY(-2px);
+  background: #f5d17b15;
+  border-color: #f5d17b80;
+}
+
+.dashboardAccess:active,
+.myWishesButton:active {
+  transform: scale(0.98);
+}
+
+.dashboardAccess:focus-visible,
+.myWishesButton:focus-visible,
+.createWishDashboardButton:focus-visible {
+  outline: 3px solid #ffe3a0;
+  outline-offset: 4px;
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+  .createWishDashboardButton {
+    min-height: 54px;
+    padding: 15px 14px;
+    gap: 8px;
+    border-radius: 15px;
+    font-size: 15px;
+  }
+
+  .dashboardInfo {
+    padding: 14px;
+    gap: 11px;
+    margin-top: 18px;
+  }
+
+  .dashboardInfoIcon {
+    width: 37px;
+    height: 37px;
+    font-size: 18px;
+  }
+
+  .dashboardInfo strong {
+    font-size: 14px;
+  }
+
+  .dashboardInfo p {
+    font-size: 12px;
+  }
+
+  .dashboardAccess,
+  .myWishesButton {
+    font-size: 14px;
+    min-height: 46px;
+    padding: 11px 18px;
+  }
+
+  .saveStatus {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .createWishDashboardButton {
+    font-size: 14px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+
+  .dashboardInfo {
+    padding: 12px;
+  }
+
+  .dashboardAccess,
+  .myWishesButton {
+    font-size: 13px;
+    padding-inline: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .createWishDashboardButton,
+  .dashboardAccess,
+  .myWishesButton {
+    transition: none;
+  }
+
+  .createWishDashboardButton::before,
+  .wishSpinner {
+    animation: none;
+  }
+}
